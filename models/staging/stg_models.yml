@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "Cleaned and strongly-typed orders table."
+    columns:
+      - name: order_id
+        description: "Primary key of the order."
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Foreign key linking to the customer per-order record."
+        tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Cleaned customer dimensions table mapping unique identifiers."
+    columns:
+      - name: customer_id
+        description: "Primary key for the specific order-session customer."
+        tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        description: "The actual unique customer ID used to track repeat purchases."
+        tests:
+          - not_null
+
+  - name: stg_order_items
+    description: "Cleaned order items granularity table."
+    columns:
+      - name: order_id
+        description: "Composite key part 1: The order reference."
+        tests:
+          - not_null
+      - name: item_sequence_number
+        description: "Composite key part 2: Line number within the order."
+        tests:
+          - not_null
+
+  - name: stg_order_payments
+    description: "Cleaned payment breakdown per order."
+    columns:
+      - name: order_id
+        description: "Foreign key linking back to the order."
+        tests:
+          - not_null
+      - name: payment_type
+        description: "The method of payment usado by the customer."
+        tests:
+          - not_null
+
+  - name: stg_order_reviews
+    description: "Cleaned customer satisfaction reviews and comments."
+    columns:
+      - name: review_id
+        description: "Review identifier (Warning: profiling shows potential duplicates)."
+        tests:
+          - not_null
+      - name: order_id
+        description: "Foreign key linking to the reviewed order."
+        tests:
+          - not_null
+
+  - name: stg_products
+    description: "Cleaned product catalog dimensions."
+    columns:
+      - name: product_id
+        description: "Primary key of the product."
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_sellers
+    description: "Cleaned sellers dimensions."
+    columns:
+      - name: seller_id
+        description: "Primary key of the seller."
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_geolocation
+    description: "Aggregated geolocation points scaled to Brazil boundaries."
+    columns:
+      - name: zip_code_prefix
+        description: "Primary key representing exactly one aggregated point per zip code."
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_product_category_name_translation
+    description: "Mapping table from Portuguese product category names to English."
+    columns:
+      - name: product_category_name
+        description: "Primary key in Portuguese."
+        tests:
+          - unique
+          - not_null
