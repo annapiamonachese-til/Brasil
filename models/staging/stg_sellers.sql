@@ -5,10 +5,11 @@ with source as (
 renamed as (
     select
         "seller_id" as seller_id,
-        cast("seller_zip_code_prefix" as integer) as seller_zip_code_prefix,
-        "seller_city" as seller_city,
-        "seller_state" as seller_state,
-        _LOADED_AT as _loaded_at,
+        "seller_zip_code_prefix" as seller_zip_code_prefix,
+        trim("seller_city") as seller_city,
+        trim("seller_state") as seller_state,
+        lower(trim(seller_city)) as city,
+        upper(trim(seller_state)) as state,
         _SOURCE_FILE as _source_file
     from source
 )

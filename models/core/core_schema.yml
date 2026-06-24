@@ -1,0 +1,92 @@
+version: 2
+
+models:
+  # ============================================================
+  # DIMENSIONS
+  # ============================================================
+  - name: dim_geography
+    description: "Centralized geographic dimension table. Aggregates unique zip code prefixes from both customers and sellers, matching them to their average latitude and longitude coordinates."
+    columns:
+      - name: geography_key
+        description: "Surrogate primary key generated via an MD5 hash of the zip code prefix."
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_customers
+    description: "Customer master data. Contains the customer_unique_id necessary for tracking true multi-order customer behavior and retention patterns over time."
+    columns:
+      - name: customer_id
+        description: "Primary key for a customer's specific operational transaction/order instance."
+        tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        description: "The actual unique ID of the citizen/customer, used for customer retention analysis."
+        tests:
+          - not_null
+      - name: geography_key
+        description: "Foreign key linking to dim_geography."
+        tests:
+          - not_null
+
+  - name: dim_products
+    description: "Product master data, enriched with the official English translations for product categories."
+    columns:
+      - name: product_id
+        description: "Primary key of the product."
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_sellers
+    description: "Master list of active merchants/sellers on the Olist marketplace, normalized toward the geographic layer."
+    columns:
+      - name: seller_id
+        description: "Primary key of the seller."
+        tests:
+          - unique
+          - not_null
+      - name: geography_key
+        description: "Foreign key linking to dim_geography."
+        tests:
+          - not_null
+
+  - name: dim_date
+    description: "Master calendar dimension generated from real purchase dates. Allows filtering and analyzing review scores by month, year, or type of day (weekday vs. weekend)."
+    columns:
+      - name: date_key
+        description: "Primary key of the date (DATE format)."
+        tests:
+          - unique
+          - not_null
+
+  # ============================================================
+  # FACTS
+  # ============================================================
+  - name: fact_order_reviews
+    description: "Primary fact table for customer feedback. Deduplicated at the review_id level to keep only the latest response per review."
+    columns:
+      - name: review_id
+        description: "Primary key for the review."
+        tests:
+          - unique
+          - not_null
+
+  - name: fact_order_items_satisfaction
+    description: "Granular fact table mapping order lines, logistics performance, and financial data to facilitate review correlation analyses."
+    columns:
+      - name: order_item_fact_key
+        description: "Primary key of the fact grain (MD5 hash of order_id and sequence number)."
+        tests:
+          - unique
+          - not_null
+
+  - name: fact_orders_satisfaction_summary
+    description: "High-level fact table summarizing the entire order, its financial totals, payment structure, and the final combined review score."
+    columns:
+      - name: order_id
+        description: "Primary key of the order summary."
+        tests:
+          - unique
+          - not_null
