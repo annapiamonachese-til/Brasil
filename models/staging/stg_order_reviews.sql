@@ -8,8 +8,11 @@ renamed as (
         lower(trim("review_id")) as review_id,
         lower(trim("order_id")) as order_id,
         
-        -- Il punteggio rimane un intero nativo
-        cast("review_score" as integer) as review_score,
+        -- =========================================================================
+        -- LA CORREZIONE MAGICA: 
+        -- Usiamo TRY_CAST così se incontra '' restituisce NULL invece di crashare!
+        -- =========================================================================
+        try_cast(trim("review_score") as integer) as review_score,
         
         -- Pulizia profonda: trim, minuscolo e conversione delle stringhe vuote in NULL
         nullif(lower(trim("review_comment_title")), '') as review_comment_title,
@@ -20,7 +23,7 @@ renamed as (
         cast("review_answer_timestamp" as timestamp) as review_answered_at,
         
         -- Metadati di ingestion
-        _LOADED_AT as _loaded_at,
+        _LOADED_at as _loaded_at,
         _SOURCE_FILE as _source_file
     from source
 )

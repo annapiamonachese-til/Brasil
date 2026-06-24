@@ -1,17 +1,27 @@
-with dates as (
-    select distinct 
-        cast(purchase_at as date) as date_day
-    from {{ ref('stg_orders') }}
-    where purchase_at is not null
+{{ config(
+    materialized='table'
+) }}
+
+WITH date_spine AS (
+    -- Generiamo una sequenza continua di giorni dal 2016 al 2020 per coprire Olist
+    SELECT 
+        DATEADD(day, SEQ4(), '2016-01-01'::DATE) AS date_day
+    FROM TABLE(GENERATOR(ROWCOUNT => 2000))
+),
+
+final_dates AS (
+    SELECT
+        date_day AS date_key,
+        EXTRACT(year FROM date_day) AS year,
+        EXTRACT(month FROM date_day) AS month,
+        EXTRACT(day FROM date_day) AS day,
+        EXTRACT(quarter FROM date_day) AS quarter,
+        EXTRACT(dayofweek FROM date_day) AS day_of_week,
+        TO_CHAR(date_day, 'MMMM') AS month_name,
+        TO_CHAR(date_day, 'DY') AS day_name,
+        CASE WHEN EXTRACT(dayofweek FROM date_day) IN (0, 6) THEN TRUE ELSE FALSE END AS is_weekend
+    FROM date_spine
+    WHERE date_day <= '2020-12-31'::DATE
 )
 
-select
-    date_day as date_key,
-    year(date_day) as year_number,
-    month(date_day) as month_number,
-    monthname(date_day) as month_name,
-    dayofweek(date_day) as day_of_week_number,
-    dayname(date_day) as day_name,
-    -- Useful for seeing if review scores drop on orders made over weekends
-    case when dayofweek(date_day) in (6, 0) then 'weekend' else 'weekday' end as day_type
-from dates
+SELECT * FROM final_dates

@@ -4,23 +4,27 @@ with source as (
 
 renamed as (
     select
-        -- Pulizia e normalizzazione degli ID (rimozione spazi e minuscolo coerente)
+        -- Normalizzazione della chiave primaria dell'ordine
         lower(trim("order_id")) as order_id,
-        cast("order_item_id" as integer) as item_sequence_number,
-        lower(trim("product_id")) as product_id,
-        lower(trim("seller_id")) as seller_id,
         
-        -- Conversione delle date in timestamp reali
-        cast("shipping_limit_date" as timestamp) as shipping_limit_at, 
+        "customer_id" as customer_id,
+        "order_status" as order_status,
         
-        -- Definizione rigorosa dei decimali finanziari
-        cast("price" as number(10,2)) as price_amount,
-        cast("freight_value" as number(10,2)) as freight_amount,
+        -- Conversione delle varie date...
+        cast("order_purchase_timestamp" as timestamp) as order_purchase_at,
+        -- ... (mantieni le tue altre colonne intatte) ...
         
-        -- Metadati di ingestion
         _LOADED_AT as _loaded_at,
         _SOURCE_FILE as _source_file
     from source
+    -- =========================================================================
+    -- LA SOLUZIONE PER GLI ORDINI DUPLICATI:
+    -- Isola ogni order_id ed elimina i doppioni tenendo la riga più recente
+    -- =========================================================================
+    qualify row_number() over (
+        partition by lower(trim("order_id")) 
+        order by _LOADED_AT desc
+    ) = 1
 )
 
 select * from renamed

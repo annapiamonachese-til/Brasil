@@ -2,40 +2,34 @@
     materialized='table'
 ) }}
 
-with geo_source as (
-    select * from {{ ref('stg_geolocation') }}
+WITH geolocation AS (
+    -- Peschiamo i dati grezzi o di staging della geografia
+    -- (Usa il nome esatto del tuo modello di staging se ne hai uno, es. ref('stg_geography'))
+    SELECT * FROM {{ source('olist_raw', 'geolocation') }}
 ),
 
-customers_geo as (
-    select distinct 
-        customer_zip_code_prefix as zip_code_prefix,
-        customer_city as city,
-        customer_state as state
-    from {{ ref('stg_customers') }}
-),
-
-sellers_geo as (
-    select distinct 
-        seller_zip_code_prefix as zip_code_prefix,
-        seller_city as city,
-        seller_state as state
-    from {{ ref('stg_sellers') }}
-),
-
--- Uniamo i CAP per non perdere nessuna località
-combined_zip as (
-    select zip_code_prefix, city, state from customers_geo
-    union
-    select zip_code_prefix, city, state from sellers_geo
+final_join AS (
+    SELECT
+        -- Generiamo la chiave primaria surrogata tramite l'hash MD5 del CAP
+        MD5(CAST(COALESCE("geolocation_zip_code_prefix", 0) AS VARCHAR)) AS geography_key,
+        
+        "geolocation_zip_code_prefix" AS zip_code_prefix,
+        "geolocation_city" AS city,
+        "geolocation_state" AS state
+    FROM geolocation
 )
 
-select
-    -- Generiamo una chiave primaria unica (Surrogate Key) basata sul CAP
-    md5(cast(coalesce(c.zip_code_prefix, '') as varchar)) as geography_key,
-    c.zip_code_prefix,
-    c.city,
-    c.state,
-    g.latitude,
-    g.longitude
-from combined_zip c
-left join geo_source g on c.zip_code_prefix = g.zip_code_prefix
+SELECT 
+    geography_key,
+    zip_code_prefix,
+    city,
+    state
+FROM final_join
+-- =========================================================================
+-- LA PROTEZIONE PER LA DIMENSIONE GEOGRAFICA:
+-- Elimina i CAP duplicati tenendo un solo record univoco per geography_key
+-- =========================================================================
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY geography_key 
+    ORDER BY city, state
+) = 1
